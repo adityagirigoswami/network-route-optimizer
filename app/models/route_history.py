@@ -1,9 +1,9 @@
 """RouteHistory model: a record of one successful shortest-route query."""
 
-from typing import Any
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import BigInteger, Float, ForeignKey , DateTime, func
+from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
