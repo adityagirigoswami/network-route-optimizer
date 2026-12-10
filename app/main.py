@@ -1,8 +1,12 @@
 """FastAPI application entrypoint.
-Builds the ASGI app and registers routers.
+
+Builds the ASGI app, registers routers.
 """
 
 from fastapi import FastAPI
+
+from app.core.error_handlers import register_error_handlers
+from app.routers import nodes
 
 app = FastAPI(
     title="Network Route Optimizer",
@@ -13,9 +17,13 @@ app = FastAPI(
     version="0.1.0",
 )
 
+register_error_handlers(app)
+
 
 @app.get("/health", tags=["meta"])
 def health() -> dict[str, str]:
     """Liveness probe."""
     return {"status": "ok"}
 
+
+app.include_router(nodes.router)

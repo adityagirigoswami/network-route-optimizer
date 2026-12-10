@@ -1,0 +1,28 @@
+"""Domain exceptions."""
+
+
+class AppError(Exception):
+    """Base class for expected, Subclasses MUST declare ``status_code``. There is deliberately no default"""
+
+    status_code: int
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if "status_code" not in cls.__dict__:
+            raise TypeError(f"{cls.__name__} must define status_code")
+
+
+class DuplicateNodeError(AppError):
+    """A live node with this name already exists."""
+
+    status_code = 400
+
+
+class NodeNotFoundError(AppError):
+    """Referenced node does not exist, or has been deleted."""
+
+    status_code = 400
