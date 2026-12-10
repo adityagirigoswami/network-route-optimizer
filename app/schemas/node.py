@@ -1,6 +1,3 @@
-"""Request and response schemas for nodes."""
-
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -19,8 +16,6 @@ class NodeCreate(BaseModel):
 
 
 class NodeRead(BaseModel):
-    """Response body for a node."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int
