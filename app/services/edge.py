@@ -1,11 +1,12 @@
-"""Business logic for edges."""
+from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from app.core.exceptions import DuplicateError
+from app.core.exceptions import DuplicateError, NotFoundError
 from app.models.edge import Edge
+from app.models.node import Node
 from app.services import node as node_service
 
 
@@ -47,3 +48,37 @@ def create_edge(db: Session, source_name: str, destination_name: str, latency: f
         raise
 
     return edge
+
+
+def list_edges(db: Session, *, limit: int = 50) -> Sequence[Edge]:
+    """Return live edges between live nodes, oldest first."""
+    source_node = aliased(Node)
+    destination_node = aliased(Node)
+
+    statement = (
+        select(Edge)
+        .join(source_node, source_node.id == Edge.source_id)
+        .join(destination_node, destination_node.id == Edge.destination_id)
+        .where(
+            Edge.deleted_at.is_(None),
+            source_node.deleted_at.is_(None),
+            destination_node.deleted_at.is_(None),
+        )
+        .order_by(Edge.id)
+        .limit(limit)
+    )
+    return db.scalars(statement).unique().all()
+
+
+def delete_edge(db: Session, edge_id: int) -> None:
+    """Soft-delete a single edge.
+
+    Raises:
+        NotFoundError: no live edge with this id.
+    """
+    edge = db.get(Edge, edge_id)
+    if edge is None or edge.deleted_at is not None:
+        raise NotFoundError(f"Edge {edge_id} not found")
+
+    edge.deleted_at = func.now()
+    db.commit()

@@ -1,10 +1,11 @@
-"""Business logic for nodes."""
+from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import DuplicateError, UnknownNodeError
+from app.core.exceptions import DuplicateError, NotFoundError, UnknownNodeError
+from app.models.edge import Edge
 from app.models.node import Node
 
 
@@ -45,3 +46,34 @@ def create_node(db: Session, name: str) -> Node:
         raise DuplicateError(f"Node '{name}' already exists") from exc
 
     return node
+
+
+def list_nodes(db: Session, *, limit: int = 50) -> Sequence[Node]:
+    """Return live nodes, oldest first."""
+    statement = (
+        select(Node).where(Node.deleted_at.is_(None)).order_by(Node.id).limit(limit)
+    )
+    return db.scalars(statement).all()
+
+
+def delete_node(db: Session, node_id: int) -> None:
+    """Soft-delete a node and every edge touching it, in one transaction.
+
+    Raises:
+        NotFoundError: no live node with this id.
+    """
+    node = db.get(Node, node_id)
+    if node is None or node.deleted_at is not None:
+        raise NotFoundError(f"Node {node_id} not found")
+
+    # ON DELETE CASCADE never fires for a soft delete, so cascade explicitly.
+    db.execute(
+        update(Edge)
+        .where(
+            or_(Edge.source_id == node_id, Edge.destination_id == node_id),
+            Edge.deleted_at.is_(None),
+        )
+        .values(deleted_at=func.now())
+    )
+    node.deleted_at = func.now()
+    db.commit()
