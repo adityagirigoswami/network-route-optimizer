@@ -6,7 +6,7 @@ Builds the ASGI app, registers routers.
 from fastapi import FastAPI
 
 from app.core.error_handlers import register_error_handlers
-from app.routers import nodes
+from app.routers import edges, nodes
 
 app = FastAPI(
     title="Network Route Optimizer",
@@ -27,3 +27,4 @@ def health() -> dict[str, str]:
 
 
 app.include_router(nodes.router)
+app.include_router(edges.router)

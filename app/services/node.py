@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import DuplicateNodeError
+from app.core.exceptions import DuplicateError
 from app.models.node import Node
 
 
@@ -22,10 +22,10 @@ def create_node(db: Session, name: str) -> Node:
     """Create a node.
 
     Raises:
-        DuplicateNodeError: a live node already uses this name.
+        DuplicateError: a live node already uses this name.
     """
     if get_node_by_name(db, name) is not None:
-        raise DuplicateNodeError(f"Node '{name}' already exists")
+        raise DuplicateError(f"Node '{name}' already exists")
 
     node = Node(name=name)
     db.add(node)
@@ -34,6 +34,6 @@ def create_node(db: Session, name: str) -> Node:
     except IntegrityError as exc:
         # for the race condition
         db.rollback()
-        raise DuplicateNodeError(f"Node '{name}' already exists") from exc
+        raise DuplicateError(f"Node '{name}' already exists") from exc
 
     return node
