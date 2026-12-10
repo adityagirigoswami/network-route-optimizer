@@ -1,8 +1,6 @@
-"""Request and response schemas for edges."""
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
-from app.models.node import Node
+from app.schemas.common import NodeNamesMixin
 
 
 class EdgeCreate(BaseModel):
@@ -27,18 +25,8 @@ class EdgeCreate(BaseModel):
         return self
 
 
-class EdgeRead(BaseModel):
-    """Response body for an edge."""
-
-    model_config = ConfigDict(from_attributes=True)
-
+class EdgeRead(NodeNamesMixin):
     id: int
     source: str
     destination: str
     latency: float
-
-    @field_validator("source", "destination", mode="before")
-    @classmethod
-    def node_to_name(cls, value: Node) -> str:
-        """Replace the related Node object with its name."""
-        return value.name
