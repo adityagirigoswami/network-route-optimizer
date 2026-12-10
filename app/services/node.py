@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import DuplicateError
+from app.core.exceptions import DuplicateError, UnknownNodeError
 from app.models.node import Node
 
 
@@ -16,6 +16,14 @@ def get_node_by_name(db: Session, name: str) -> Node | None:
             Node.deleted_at.is_(None),
         )
     )
+
+
+def require_node_by_name(db: Session, name: str) -> Node:
+    """Return the live node with this name, or raise."""
+    node = get_node_by_name(db, name)
+    if node is None:
+        raise UnknownNodeError(f"Node '{name}' not found")
+    return node
 
 
 def create_node(db: Session, name: str) -> Node:

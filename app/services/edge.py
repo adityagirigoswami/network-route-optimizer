@@ -4,29 +4,20 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import DuplicateError, NodeNotFoundError
+from app.core.exceptions import DuplicateError
 from app.models.edge import Edge
-from app.models.node import Node
 from app.services import node as node_service
-
-
-def _require_node(db: Session, name: str) -> Node:
-    """Return the live node with this name, or raise."""
-    node = node_service.get_node_by_name(db, name)
-    if node is None:
-        raise NodeNotFoundError(f"Node '{name}' not found")
-    return node
 
 
 def create_edge(db: Session, source_name: str, destination_name: str, latency: float) -> Edge:
     """Create a directed edge between two existing nodes.
 
     Raises:
-        NodeNotFoundError: either endpoint is missing or deleted.
+        UnknownNodeError: either endpoint is missing or deleted.
         DuplicateError: this directed pair already exists.
     """
-    source = _require_node(db, source_name)
-    destination = _require_node(db, destination_name)
+    source = node_service.require_node_by_name(db, source_name)
+    destination = node_service.require_node_by_name(db, destination_name)
 
     existing = db.scalar(
         select(Edge).where(

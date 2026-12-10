@@ -25,7 +25,13 @@ class DuplicateError(AppError):
     status_code = 400
 
 
-class NodeNotFoundError(AppError):
-    """Referenced node does not exist, or has been deleted."""
+class UnknownNodeError(AppError):
+    """Request named a node that does not exist, or has been deleted."""
 
     status_code = 400
+
+
+class NotFoundError(AppError):
+    """Requested resource does not exist."""
+
+    status_code = 404
